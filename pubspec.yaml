@@ -1,0 +1,37 @@
+name: gatereco
+description: "Gate register for site materials: received vs ordered vs rejected against the delivery challan, with derived site stock. Offline, on-device."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Each of these does something the app cannot do itself; see the README.
+  crypto: ^3.0.7            # SHA-256 for the hash-chained gate register
+  shared_preferences: ^2.5.6 # keep the register on the device
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Roboto is bundled from the Flutter SDK (with its Apache-2.0 licence) so the
+  # app never asks a font CDN for it. See README > Network.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+
+  assets:
+    - assets/fonts/Roboto_LICENSE.txt

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>GateReco &mdash; delivery challan reconciliation for site stores &middot; Open MSME</title>
+<meta name="description" content="Free offline app for site storekeepers and contractors: record what a delivery challan says, what actually came off the lorry and what was refused at the gate, against the purchase order. Append-only, hash-chained gate register; site stock derived by replaying it. All data stays on the device.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="GateReco: received vs ordered vs rejected, at the site gate">
+<meta property="og:description" content="Three quantities, kept apart. Short supply, over-supply and quality rejects show up with the numbers they were worked out from, and site stock is replayed from an append-only register.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<script src="assets/theme-init.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="dot"></span>
+      <b>Open MSME</b>
+      <span class="tag">gate register</span>
+    </a>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" data-themer type="button">Theme</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Construction &amp; site stores &middot; India + Philippines</div>
+      <h1>GateReco: received vs ordered vs rejected, written up at the gate</h1>
+      <p class="lede">A lorry arrives with a delivery challan. The challan says 200 bags, 180 come off, 15 of those are torn and go back, and the bill comes for 200. <strong>Received, accepted and rejected are three different quantities</strong>, and a gate register that keeps only one of them is how short supply and over-billing go unnoticed. This app keeps all three, against the purchase order, and derives site stock by replaying them.</p>
+      <div class="who">
+        <span class="pill">Site storekeepers, contractors and project engineers</span>
+        <span class="pill reg">On-device only</span>
+        <span class="pill reg">Append-only register</span>
+        <span class="pill reg">No account</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="prose">
+        <h2>What it does</h2>
+        <p>It is the gate register, modelled properly. For every delivery you record the challan, the purchase-order line it is against, how much was <strong>received</strong> off the vehicle, and how much was <strong>rejected</strong> at the gate and sent back. What was <strong>accepted</strong> is the subtraction, and it is the only quantity that moves site stock.</p>
+        <p>From those rows it works out, for each order line: short supply, over-supply beyond what the order covers, partial and full rejections, and the quantity still outstanding against the order after everything that was refused. <strong>Every flag names the two quantities it compared</strong> &mdash; &ldquo;received 180 bag against ordered 200 bag, short by 20 bag&rdquo; &mdash; because a storekeeper arguing with a supplier needs the numbers, not a red dot.</p>
+        <p>Site stock is never stored as a number. It is replayed from the register every time the screen is drawn: everything accepted in, less everything issued out. If an issue is bigger than anything that ever arrived, stock reads negative and the app says so instead of hiding it at zero.</p>
+
+        <h3>A worked example</h3>
+        <p>PO-1 orders <strong>200 bags</strong> of OPC 53 cement from Shree Traders.</p>
+        <ol class="steps">
+          <li>Challan DC-1 arrives. 120 bags counted off, none refused. The line reads <em>short supply: received 120 bag against ordered 200 bag, short by 80 bag</em>.</li>
+          <li>Challan DC-2 arrives against the same order line. 100 bags counted off, 15 torn and sent back with the lorry. Received now totals 220 against 200 ordered, so the line reads <em>over-supply: 20 bag more than this order line covers &mdash; anything above the ordered quantity has no rate on this line, check the bill before it is passed</em>, and alongside it <em>partial reject: rejected 15 bag of 220 bag received</em>.</li>
+          <li>Site stock holds <strong>205 bags</strong>: 120 accepted plus 85 accepted. The 15 rejected bags never entered stock, so they are not returned out of it afterwards.</li>
+          <li>The store issues 50 bags to the works. Stock is replayed: 205 in, 50 out, <strong>155 on hand</strong>.</li>
+          <li>Miscounted DC-2? You cannot edit it. You append a correction that names row 2; both rows stay in the register, the corrected one stands, and the sums use it.</li>
+        </ol>
+
+        <h2>Who it&rsquo;s for</h2>
+        <p>Site storekeepers and the contractors they report to &mdash; on building sites, in India and the Philippines &mdash; who currently keep the gate register in a notebook, where a short supply is only found weeks later when somebody compares the bill against the order, if anybody ever does.</p>
+        <p>It is built for that moment at the gate: one hand, a cheap phone, bright light, a driver who wants to leave. Large buttons, large quantities, no sign-up, and it works with the aeroplane mode on.</p>
+
+        <h2>The register is the evidence</h2>
+        <p>A short-supply or over-billing dispute is settled with the gate register, so the register is <strong>append-only</strong>. There is no edit path and no delete path anywhere in the app. A mistake is fixed by appending a correction that names the row it supersedes; both rows stay visible and both keep their hashes. Nothing can be back-dated: the time a row was written comes from the device clock, and the date printed on the challan is a separate field, labelled as what the paper asserts.</p>
+        <p>The register is hash-chained with SHA-256 (<code>crypto</code> package). Each row&rsquo;s hash covers the previous row&rsquo;s hash and the row&rsquo;s own canonical form, so changing, removing or reordering any past row breaks every hash after it, and the app&rsquo;s chain check names the row where the break starts. The canonical form is a JSON array with a version tag (<code>gatereco-entry-v1</code>) as its first element and the previous hash as its second, so it can be re-checked with any SHA-256 tool, and so adding a field in a later version will not make existing registers read as tampered with. The last row&rsquo;s hash is shown as a &ldquo;seal&rdquo; you can hand to whoever needs to hold you to the register.</p>
+
+        <h2>The e-way bill: what this app does NOT do</h2>
+        <p>The app records an e-way bill number against a receipt and, once <em>you</em> have confirmed how many digits such a number has, says whether the recorded number has that many. That is all.</p>
+        <p><strong>It does not verify the e-way bill with the e-way bill portal or any other authority</strong>, and it cannot: the app makes no network calls at all. It states no consignment-value threshold, no validity period, no distance band, no form number and no exemption from the rule that requires an e-way bill (Rule 138 of the Central Goods and Services Tax Rules, 2017), and it invents none: look them up on the portal or ask your tax adviser. Until you confirm the expected digit count in Settings, the app reports <em>nothing</em> at all about any number&rsquo;s shape rather than giving you a reassuring tick it has not earned. The Philippines has no e-way bill, so the field is optional.</p>
+
+        <h2>Units are never converted</h2>
+        <p>A challan counted in kilograms against an order written in bags is <strong>refused</strong>, not converted. This app does not know what a bag of your material weighs, how many bags are in a tonne, or what a cubic metre of your sand comes to &mdash; those depend on the material, the supplier and the site. Quantities are held as whole numbers of thousandths of their unit, so replaying a year of receipts and issues cannot drift by a fraction of a bag, and a quantity with a fourth decimal place is refused at the keyboard rather than quietly rounded.</p>
+
+        <h2>Build &amp; run</h2>
+        <p>Flutter 3.44 or newer. The repository holds no platform folders and no build output, so add the platform you want first:</p>
+<pre><code>git clone https://github.com/sreenivas-sadhu-prabhakara/gatereco-delivery-challan-reconciliation.git
+cd gatereco-delivery-challan-reconciliation
+
+flutter pub get
+flutter test                # the register, the reconciliation and the screens
+flutter analyze
+
+flutter create --platforms=android .   # or ios, macos, linux, windows
+flutter run                            # on a connected device or emulator
+flutter build apk --release</code></pre>
+        <p><strong>No web build is published.</strong> <code>flutter build web</code> fetches CanvasKit from Google&rsquo;s CDN by default, and Flutter on the web fetches a fallback font per character for anything outside the bundled font &mdash; both of which would break this app&rsquo;s no-network promise. Roboto is bundled from the Flutter SDK with its licence, the app&rsquo;s own text is held to plain ASCII by a test, and if you build for the web yourself you must self-host CanvasKit (<code>--no-web-resources-cdn</code>, or <code>--dart-define=FLUTTER_WEB_CANVASKIT_URL=</code> pointing at your own host) and check in your browser&rsquo;s network tab that nothing is fetched. This page you are reading is a hand-written static page, not a Flutter build: it loads its own stylesheet and script and nothing else.</p>
+
+        <h2>What it stores, and who can read it</h2>
+        <p>One JSON document in the app&rsquo;s own storage on one device, holding the orders, the register and your parameters. Anybody who can unlock that device and open the app can read the whole register &mdash; supplier names, challan numbers, notes and the paths of any challan photographs. Lock the device.</p>
+        <p>Challan photographs often show supplier details and a signature. The app records <em>where the photograph is on the device</em> and never the image, never uploads it, and leaves the path out of every export: the CSV says only whether a photograph is on file.</p>
+        <p>There is no account, no server, no sync and no backup. Copy the register out as CSV now and then &mdash; that is the only backup, and you have to remember to take it.</p>
+      </div>
+
+      <h2>Features</h2>
+      <div class="featgrid">
+        <div class="feat">
+          <h3>Three quantities, kept apart</h3>
+          <p>Received off the vehicle, rejected at the gate, accepted into stock. Received always equals accepted plus rejected, and the app refuses a row that does not add up.</p>
+        </div>
+        <div class="feat">
+          <h3>Mismatch flags with the numbers in them</h3>
+          <p>Short supply, over-supply beyond the order, partial reject, full reject, and short-after-rejection &mdash; each naming the two quantities it compared.</p>
+        </div>
+        <div class="feat">
+          <h3>A missing challan is not a zero delivery</h3>
+          <p>An order line nobody has written up reads &ldquo;not recorded&rdquo;, never &ldquo;0&rdquo;. A challan recorded saying nothing arrived is a different, separately shown claim.</p>
+        </div>
+        <div class="feat">
+          <h3>No PO linked, never silently in stock</h3>
+          <p>A delivery with no matching order is still recorded &mdash; losing it would lose the evidence &mdash; but it is held out of site stock and shouted about until a correction links it.</p>
+        </div>
+        <div class="feat">
+          <h3>Append-only, hash-chained</h3>
+          <p>No edit, no delete, no back-dating. Corrections supersede; both rows stay. The chain check names the row where a break starts, and the seal is the last row&rsquo;s hash.</p>
+        </div>
+        <div class="feat">
+          <h3>Stock by replay</h3>
+          <p>Site stock is never a stored number. Accepted in, issued out, replayed from the register, per material and per unit, going negative out loud when the rows do not support what left the store.</p>
+        </div>
+        <div class="feat">
+          <h3>More than one delivery per line</h3>
+          <p>A second or third challan against the same order line adds to the first, so part-deliveries reconcile the way they actually arrive.</p>
+        </div>
+        <div class="feat">
+          <h3>CSV in your hands</h3>
+          <p>The register with every hash, the reconciliation worksheet, and derived stock &mdash; copied to the clipboard for you to paste. Nothing is sent anywhere.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <p><strong>What this app does not do.</strong> It does <strong>not verify an e-way bill</strong> with the e-way bill portal or any authority, and states no threshold, validity period or form number. It does <strong>not convert between units</strong>. It does <strong>not check prices, rates or invoices</strong>: it compares quantities, and the rate on an order is kept as text and never calculated with. It does <strong>not take the photograph</strong> &mdash; photograph the challan with the camera app and note where the file is. It does <strong>not decide whether material is good</strong>: who rejected what, and why, is yours to write in the note. It does <strong>not make anybody compliant</strong> with anything.</p>
+        <p>There is <strong>no cloud sync and no backend</strong>. The register lives on one device, so it cannot be opened on a second one, two storekeepers cannot keep it at once, and there is <strong>no automatic backup</strong> &mdash; if the device is lost, wiped or reset, the register goes with it. The manual CSV export is the only backup.</p>
+        <p>The quantity flags are only as good as the counts you record. The app can prove that a row has not been changed since it was written; it cannot prove the count was right in the first place.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME &middot; open-source tool for MSMEs in India &amp; the Philippines &middot; MIT</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
